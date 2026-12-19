@@ -1,10 +1,9 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pokemon TCG Swiss Simulator: X-1-2 Cut Rate</title>
-
 <style>
 body {
   font-family: Arial, sans-serif;
@@ -18,17 +17,44 @@ body {
   grid-template-columns: 1fr;
 }
 
+.container[inert] .inputs {
+  opacity: .5;
+}
+
+.container[inert] #legend,
+.container[inert] .item-chart,
+.container[inert] .item-about {
+  visibility: hidden;
+}
+
 .col-left,
 .col-right {
   display: contents;
 }
 
-.item-title  { order: 1; }
-.item-inputs { order: 2; }
-.item-chart  { order: 3; }
-.item-about  { order: 4; }
+.item-title {
+  order: 1;
+}
+
+.item-inputs {
+  order: 2;
+}
+
+.item-chart {
+  order: 3;
+}
+
+.item-about {
+  order: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
 
 .inputs {
+  --control-blue: #332288;
+  font-size: 18px;
   width: 100%;
   padding: 20px;
   box-sizing: border-box;
@@ -37,37 +63,121 @@ body {
 .inputs label {
   display: block;
   margin-bottom: 12px;
-  font-size: 18px;
 }
 
 .inputs input {
   width: 100%;
   padding: 10px;
-  font-size: 18px;
+  font-size: inherit;
   box-sizing: border-box;
 }
 
 .inputs input[type="range"] {
   padding: 0;
+  margin-inline: 0;
 }
 
-.entrants-inline {
+.inputs input[type="range"],
+.inputs input[type="radio"] {
+  accent-color: var(--control-blue);
+}
+
+/* Slider styling */
+@media (forced-colors: none) {
+  .inputs input[type="range"] {
+    appearance: none;
+    height: 16px;
+    background: transparent;
+    cursor: pointer;
+    --track: linear-gradient(to right, var(--control-blue) var(--fill), #e7e7e7 var(--fill));
+  }
+
+  .inputs input[type="range"]::-webkit-slider-runnable-track {
+    background: var(--track);
+    height: 8px;
+    border-radius: 4px;
+  }
+
+  .inputs input[type="range"]::-webkit-slider-thumb {
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    margin-top: -4px;
+    border-radius: 50%;
+    background: var(--control-blue);
+  }
+
+  .inputs input[type="range"]::-moz-range-track {
+    background: var(--track);
+    height: 8px;
+    border-radius: 4px;
+  }
+
+  .inputs input[type="range"]::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--control-blue);
+  }
+}
+
+.inputs .entrants-inline {
   display: flex;
   align-items: center;
   gap: 10px;
+  margin-bottom: 0;
 }
 
-#yhat_value {
-  margin-top: 20px;
-  font-size: 24px;
-  font-weight: bold;
+.result:not([hidden]) {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 9px;
 }
 
-#yhat_value_label {
-  font-size: 24px;
+.result strong {
+  min-width: 4.2em;
+  text-align: right;
+}
+
+.swatch {
+  height: .8em;
+  width: .8em;
+  border-radius: 2px;
+}
+
+#legend {
+  font-variant-numeric: tabular-nums;
+}
+
+#cut_legend {
+  display: grid;
+  gap: 7px;
+}
+
+#cut_legend .result:not([hidden]) {
+  grid-template-columns: auto 1fr;
+  gap: 6px;
+}
+
+#cut_legend .swatch {
+  width: 16px;
+  height: 16px;
+}
+
+#tooltip .swatch {
+  outline: 1px solid #fff9;
+}
+
+#tooltip .result {
+  margin-top: 3px;
+}
+
+#tooltip > strong {
   display: block;
   text-align: center;
-  text-decoration: underline;
+  margin-bottom: 6px;
 }
 
 .chart-wrapper {
@@ -80,13 +190,11 @@ body {
   user-select: none;
 }
 
-.chart > svg {
-  width: 100%;
-}
-
 #plot {
   width: 100%;
   touch-action: none;
+  position: relative;
+  cursor: crosshair;
 }
 
 #chart_title {
@@ -94,38 +202,39 @@ body {
   font-weight: bold;
   text-align: center;
   margin-top: 10px;
+  padding-inline: 8px;
 }
 
-.about-btn {
+#load_error {
+  margin: 32px 16px;
+  text-align: center;
+  font-size: 18px;
+}
+
+.about-btn,
+#load_error button {
   margin: 0px auto;
   padding: 10px 20px;
   font-size: 18px;
   cursor: pointer;
 }
 
-.about-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0,0,0,0.6);
-  display: none;
-  justify-content: center;
-  align-items: center;
-  z-index: 9999;
-}
-
 .about-modal {
   background: white;
   width: 90%;
-  max-width: 600px;
-  max-height: 80vh;
+  max-width: min(600px, calc(100vw - 60px));
+  max-height: calc(85vh - 40px);
   overflow-y: auto;
   border-radius: 8px;
   padding: 20px;
   position: relative;
+  border: none;
+  color: black;
 }
 
 .about-modal h2 {
   font-size: 24px;
+  margin: 4px 26px 14px 0;
 }
 
 .about-modal p {
@@ -138,11 +247,246 @@ body {
   right: 14px;
   font-size: 24px;
   cursor: pointer;
+  padding: 0 4px;
+  border: 0;
+  background: white;
+  font-family: Arial;
+}
+
+.entrant-control {
+  margin-bottom: 12px;
+}
+
+.inputs .entrants-inline input {
+  min-width: 0;
+  flex: 1;
+}
+
+.inputs .choices {
+  border: 0;
+  padding: 0;
+  margin: 0 0 16px;
+  min-width: 0;
+}
+
+.choices legend, #cut_heading {
+  font: inherit;
+  padding: 0;
+  margin: 0 0 7px;
+}
+
+.inputs .choices label {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.inputs .choices label + label {
+  margin-top: 7px;
+}
+
+.inputs input[type="radio"] {
+  padding: 0;
+  margin: 0;
+  width: 16px;
+  height: 16px;
+}
+
+.tip-owner {
+  position: relative;
+}
+
+.tip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tip-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  padding: 4px;
+  margin: -4px;
+  color: #555;
+  cursor: help;
+}
+
+.tip-owner [role="tooltip"] {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  bottom: calc(100% + 6px);
+  width: min(100%, 340px);
+  box-sizing: border-box;
+  padding: 8px 10px;
+  color: white;
+  background: #222;
+  border-radius: 4px;
+  font-size: 14px;
+  line-height: 1.4;
+  pointer-events: none;
+}
+
+.rate-control [role="tooltip"] {
+  width: max-content;
+  max-width: 100%;
+}
+
+.tip-owner [role="tooltip"].below {
+  bottom: auto;
+  top: calc(100% + 6px);
+}
+
+#plot svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+#tooltip {
+  position: absolute;
+  color: white;
+  padding: 8px 12px;
+  background: #222;
+  border-radius: 4px;
+  font-size: 18px;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.col-right, .chart-wrapper, .container > * {
+  min-width: 0;
+}
+
+dialog::backdrop {
+  background: rgba(0, 0, 0, .6);
+}
+
+#distribution {
+  margin: 20px 20px 22px;
+  text-align: center;
+  font-size: 18px;
+}
+
+#distribution h2 {
+  font-size: 24px;
+  margin: 0 0 12px;
+}
+
+#distribution .record, #count_entrants {
+  white-space: nowrap;
+}
+
+#bars, #overflow_values {
+  display: grid;
+  grid-template-columns: var(--count-columns);
+  font-variant-numeric: tabular-nums;
+  font-size: min(var(--number-size, 18px), var(--slot-size, 18px));
+}
+
+#bars {
+  --bar-height: 130px;
+  background: linear-gradient(black, black) left var(--bar-height) / 100% 1px no-repeat;
+}
+
+#overflow_label {
+  font-size: 18px;
+  margin: 16px 0 7px;
+  text-wrap: balance;
+}
+
+#overflow_values span, .bucket {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+#distribution [aria-hidden="true"] {
+  opacity: 0;
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #distribution.moving [role="listitem"] {
+    transition: opacity 100ms ease-out;
+  }
+
+  #distribution.moving [aria-hidden="true"] {
+    transition: opacity 65ms ease-out, visibility 0s 65ms;
+  }
+}
+
+#overflow_values .high {
+  color: #757575;
+}
+
+.column {
+  border-bottom: 1px solid transparent;
+  height: var(--bar-height);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  --bar-share: 0;
+}
+
+.column::before {
+  content: "";
+  flex: calc(1 - var(--bar-share)) 0 0;
+}
+
+.bar {
+  flex: var(--bar-share) 0 0;
+  width: 62%;
+  max-width: 54px;
+  background: #aaa;
+  margin-top: 5px;
+}
+
+.bucket strong {
+  display: block;
+  font-weight: normal;
+  margin-top: 6px;
+}
+
+.high .bar {
+  background: var(--bar-color);
+}
+
+.high strong {
+  color: var(--bar-color);
+}
+
+.high-start {
+  border-left: 1px dashed #888;
+}
+
+@media (forced-colors: active) {
+  .container[inert] .inputs {
+    opacity: 1;
+    color: GrayText;
+  }
+
+  .swatch, #tooltip .swatch, .bar {
+    forced-color-adjust: none;
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+
+  .column {
+    border-bottom-color: CanvasText;
+  }
+
+  #tooltip, .tip-owner [role="tooltip"] {
+    outline: 1px solid CanvasText;
+  }
 }
 
 /* --- DESKTOP TWO-COLUMN LAYOUT --- */
 @media (min-width: 950px) {
-
   .container {
     display: grid;
     grid-template-columns: 300px 1fr;
@@ -171,20 +515,12 @@ body {
     padding: 10px;
   }
 
-  #chart-title {
-    font-size: 20px;
-  }
-
   .chart {
     justify-content: center;
   }
 
   .inputs input {
     padding: 6px;
-  }
-
-  #yhat_value, #yhat_value_label {
-    font-size: 20px;
   }
 
   .about-modal h2 {
@@ -194,424 +530,314 @@ body {
   .about-close {
     font-size: 20px;
   }
+
+  #distribution {
+    margin-inline: 9.375% 2.5%;
+  }
+}
+
+@media (min-width: 1200px) {
+  #tooltip {
+    font-size: 20px;
+  }
+}
+
+@media (max-width: 1100px) {
+  #distribution {
+    --number-size: 16px;
+  }
+}
+
+@media (max-width: 949px) {
+  .inputs .event-type {
+    display: flex;
+    gap: 20px;
+  }
+
+  .inputs .event-type label + label {
+    margin-top: 0;
+  }
+
+  #cut_legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+
+  #cut_legend .band-record {
+    white-space: nowrap;
+  }
+
+  #distribution {
+    margin: 20px 12px;
+  }
+
+  .item-about {
+    margin-bottom: 24px;
+  }
+}
+
+@media (max-width: 600px) {
+  #tooltip {
+    padding: 5px 7px;
+    font-size: 16px;
+  }
+
+  #tooltip .result {
+    gap: 5px;
+  }
+
+  #tooltip .result strong {
+    min-width: 0;
+  }
+
+  #distribution {
+    --number-size: 14px;
+  }
+
+  #bars {
+    --bar-height: 112px;
+  }
+
+  #overflow_label {
+    font-size: 16px;
+  }
+
+  #distribution h2 {
+    font-size: 21px;
+  }
+
+  .inputs .choices label {
+    min-height: 28px;
+  }
+
+  #chart_title {
+    text-wrap: balance;
+  }
+}
+
+/* Smaller screens with 4+ legend entries */
+@media (max-width: 412px) {
+  #cut_legend:has(:nth-child(4 of .result:not([hidden]))) {
+    column-gap: 8px;
+  }
+
+  #cut_legend .result:not([hidden]) {
+    gap: 4px;
+  }
+
+  #cut_legend .swatch {
+    width: .875em;
+    height: .875em;
+  }
+}
+
+@media (max-width: 370px) {
+  .inputs {
+    padding: 16px;
+  }
+
+  #tooltip {
+    font-size: 14px;
+  }
+
+  #distribution {
+    --number-size: clamp(11px, 3.55vw, 13px);
+  }
 }
 </style>
 </head>
-
 <body>
+<svg display="none" aria-hidden="true">
+  <symbol id="info_icon" viewBox="0 0 16 16">
+    <circle cx="8" cy="8" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    <circle cx="8" cy="4.65" r="1.05" fill="currentColor"/>
+    <path d="M8 7.65v3.8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+  </symbol>
+</svg>
 
-<div class="container">
-
+<div class="container" inert>
   <div class="col-left">
     <div class="inputs item-inputs">
+      <fieldset class="choices event-type tip-owner">
+        <legend>Event Type:</legend>
+        <label><input type="radio" name="event_type" value="open"
+                      aria-describedby="open_tip" checked>Open
+          <svg class="tip-icon" aria-hidden="true"><use href="#info_icon"></use></svg>
+        </label>
+        <label><input type="radio" name="event_type" value="worlds">Worlds</label>
+        <span role="tooltip" id="open_tip" hidden>Includes Regional, International, and Special events.</span>
+      </fieldset>
+
       <label>Rounds:
         <span id="rounds_display">12</span>
-        <input id="rounds" type="range" min="9" max="14" step="1" value="12">
+        <input id="rounds" type="range" min="9" max="15" step="1" value="12">
       </label>
 
-      <label>
-        <span class="entrants-inline">
+      <div class="entrant-control">
+        <label class="entrants-inline" for="entrants">
           Entrants:
-          <input id="entrants" type="number" min="65" max="4096" step="1" value="800">
-        </span>
-        <input id="entrants_slider" type="range" min="65" max="4096" step="1" value="800">
-      </label>
+          <input id="entrants" type="number" inputmode="numeric" min="65" max="8192" step="1" value="800">
+        </label>
+        <input id="entrants_slider" aria-label="Entrants in the current round range"
+               type="range" min="513" max="1024" step="1" value="800">
+      </div>
 
-      <label>Tie Rate:
-        <span id="tie_rate_display">15</span>%
-        <input id="tie_rate" type="range" min="10" max="15" step="1" value="15">
-      </label>
+      <div class="tip-owner rate-control">
+        <label>
+          <span class="tip-row">
+            <span>Tie Rate: <span id="tie_rate_display">15%</span></span>
+            <svg class="tip-icon" aria-hidden="true"><use href="#info_icon"></use></svg>
+          </span>
+          <input id="tie_rate" aria-describedby="tie_rate_tip"
+                 type="range" min="10" max="20" step="1" value="15">
+        </label>
+        <span role="tooltip" id="tie_rate_tip" hidden></span>
+      </div>
 
-      <label>Day 1 X-2-0 Tie Rate:
-        <span id="day1_tie_rate_display">75</span>%
-        <input id="day1_tie_rate" type="range" min="30" max="90" step="1" value="75">
-      </label>
+      <div class="tip-owner rate-control">
+        <label>
+          <span class="tip-row">
+            <span>Day 1 <span id="day1_record">5-2-0</span> Tie Rate:
+              <span id="day1_tie_rate_display">75%</span>
+            </span>
+            <svg class="tip-icon" aria-hidden="true"><use href="#info_icon"></use></svg>
+          </span>
+          <input id="day1_tie_rate" aria-describedby="day1_tie_rate_tip"
+                 type="range" min="30" max="90" step="1" value="75">
+        </label>
+        <span role="tooltip" id="day1_tie_rate_tip" hidden></span>
+      </div>
 
-      <span id="yhat_value_label">
-        X-1-2 Cut Probability:
-        <span id="yhat_value"></span>
-      </span>
+      <div class="tip-owner">
+        <fieldset class="choices">
+          <legend>Risk Level at <span id="risk_record">9-2-0</span></legend>
+          <label><input type="radio" name="mode" value="human"
+                        aria-describedby="human_tip" checked>Human (Cautious)
+            <svg class="tip-icon" aria-hidden="true"><use href="#info_icon"></use></svg>
+          </label>
+          <label><input type="radio" name="mode" value="machine"
+                        aria-describedby="machine_tip">Machine (Aggressive)
+            <svg class="tip-icon" aria-hidden="true"><use href="#info_icon"></use></svg>
+          </label>
+        </fieldset>
+        <span role="tooltip" id="human_tip" hidden>If in a significantly advantageous position, decline safe intentional draws. Accept if there's only a small edge.</span>
+        <span role="tooltip" id="machine_tip" hidden>Always decline an intentional draw if doing so provides higher expected value than accepting, even by $1.</span>
+      </div>
+
+      <section id="legend" aria-labelledby="cut_heading">
+        <h2 id="cut_heading">Legend</h2>
+        <div id="cut_legend"></div>
+      </section>
     </div>
 
-    <button id="about_button" class="about-btn item-about">About</button>
+    <div class="item-about">
+      <button id="about_button" class="about-btn" aria-haspopup="dialog">About</button>
+    </div>
   </div>
 
   <div class="col-right">
-    <div id="chart_title" class="item-title">
-      X-1-2 Cut Probability Simulation
-    </div>
+    <div id="chart_title" class="item-title">X-1-2 Cut Probability Simulation</div>
 
     <div class="chart-wrapper item-chart">
       <div class="chart">
-        <div id="plot"></div>
+        <div id="plot">
+          <svg role="img"></svg>
+          <div id="tooltip" hidden></div>
+        </div>
       </div>
+
+      <section id="distribution">
+        <h2 id="count_label">Players at <span class="record" id="count_record">9-1-2</span> or Better <span id="count_entrants">(800 Entrants)</span></h2>
+        <div id="bars" role="list" aria-labelledby="count_label"></div>
+        <h3 id="overflow_label">Chance of 17+ Players at <span class="record" id="overflow_record">9-2-1</span> or Better</h3>
+        <div id="overflow_values" role="list" aria-labelledby="overflow_label"></div>
+      </section>
     </div>
   </div>
-
-  <!-- MODAL OVERLAY -->
-  <div id="about_overlay" class="about-overlay">
-    <div id="about_modal" class="about-modal">
-      <div class="about-close" id="about_close">✕</div>
-      <div class="about-content">
-        <h2>About</h2>
-        <p>This webpage displays the results of a simulator I built for Pokemon TCG tournaments. Specifically, it estimates the probability that a tournament will require a record of X-1-2 or better to qualify for top cut. You qualify for top cut by scoring at least as many points as the player in 8th place after Swiss rounds, where wins are worth 3 points, losses 0, and ties 1. X is always the total number of Swiss rounds played minus 3.</p>
-        <p>For example, the 1370-player Prague Regional 2026, with 13 Swiss rounds, had only 7 players with a record of 10-1-2 (32 points) or better; thus, scoring 31 points (via a record of 10-2-1 or 9-0-4) was enough to make top cut. The 1974-player Indianapolis Regional 2026, also with 13 Swiss rounds, had 11 players with a record of 10-1-2 or better; thus, scoring 31 points was not enough to qualify for top cut.</p>
-        <p>This simulator uses actual Pokemon TCG data from regionals in the 2025-2026 season, such as tie rate and drop rate, to predict the probability that an event will have an X-1-2 cut, based off 3 variables: entrant count, global tie rate, and the tie rate among players with 5-2-0 records (4-2-0 if there are 65-128 total entrants) before the final round of day 1. [The last variable is relevant because an intentional draw with 2 losses will eliminate you from making top cut if the event has an X-1-2 cut, even though it will guarantee you qualify for day 2.] The simulator's defaults for the latter two variables are the 2026 global averages.</p>
-        <p>The simulator also assumes that players who can guarantee that they can achieve an X-1-2 record will intentionally draw (or, in very rare cases, intentionally lose) to maximize the number of people with an X-1-2 or better record. This is in these players' best interests, because they are more likely to receive a bye in the asymmetrical round of top cut if it is an X-1-2 cut than if it is an X-2-1 cut.</p>
-        <p>These plots were built using over 2 million simulated tournaments, with the resulting data mapped to a set of well-fitting logistic curves.</p>
-      </div>
-    </div>
-  </div>
-
 </div>
 
+<dialog class="about-modal" id="about_modal" aria-labelledby="about_title">
+  <button class="about-close" aria-label="Close" data-close>✕</button>
+  <h2 id="about_title">About</h2>
+  <p>This webpage displays the results of a simulator I built for Pokemon TCG tournaments. Specifically, its primary goal is to estimate the probability that a tournament will require a record of X-1-2 or better to qualify for top cut. You qualify for top cut by scoring at least as many points as the player in 8th place after Swiss rounds, where wins are worth 3 points, losses 0, and ties 1. X is always the total number of Swiss rounds played minus 3. In circumstances where records other than X-1-2 or X-2-1 can possibly define top cut, those other records are shown as well.</p>
+  <p>For example, the 1370-player Prague Regional 2026, with 13 Swiss rounds, had only 7 players with a record of 10-1-2 (32 points) or better; thus, scoring 31 points (via a record of 10-2-1 or 9-0-4) was enough to make top cut. The 1974-player Indianapolis Regional 2026, also with 13 Swiss rounds, had 11 players with a record of 10-1-2 or better; thus, scoring 31 points was not enough to qualify for top cut.</p>
+  <p>This simulator uses actual Pokemon TCG data from events in the 2025 and 2026 seasons, such as tie rate and drop rate, to predict the probability that an event will have an X-1-2 cut, based off 3 main variables: entrant count, global tie rate, and the tie rate among players with the equivalent of 2 losses and 0 ties before the final round of day 1. [The last variable is relevant because an intentional draw with 2 losses will eliminate you from making top cut if the event has an X-1-2 cut, even though it will guarantee you qualify for day 2.] The simulator's defaults for the latter two variables are the 2025-2026 averages by event type. It also uses different tie rates in special circumstances, such as reducing the tie rate in matches where one or both players will be eliminated by a tie.</p>
+  <p>The simulator also assumes that players in contention for top cut will act in their best interests, balancing between maximizing their chance to qualify for cut and their expected prizing. With the "Risk Level at X-2-0" variable, the "Human (Cautious)" option represents this balance; players regularly accept an intentional draw into cut despite having a slightly advantageous matchup in the final round of Swiss, and this is a reasonable decision. The "Machine (Aggressive)" option represents purely maximizing Expected Value, i.e. always refusing the intentional draw offer if even the tiniest edge can be gained by doing so.</p>
+  <p>In practice, players who can guarantee that they can achieve an X-1-2 record with draws usually intentionally draw (or, in very rare cases, intentionally lose) to maximize the number of people with an X-1-2 or better record. This is in these players' best interests, because they are more likely to receive a bye in the asymmetrical round of top cut if it is an X-1-2 cut than if it is an X-2-1 cut. The simulator previously only checked this behavior for X-1-2 vs. X-2-1 cuts in general, but now also looks into the actual chance of dodging an asymmetrical match with a win and factors that into players’ decisions. It also checks resistance, and has players refuse intentional draws if accepting would put them at risk of being the 17th place finisher in a 16-player cut. It also measures Expected Value based on actual 2026 prizing with, for example, a final-round loss that would result in finishing outside top 16 being treated as more risky than one that would retain the top 16 finish.</p>
+  <p>These plots were built using over 6 million simulated tournaments, with the resulting data mapped to a set of well-fitting probit curves.</p>
+</dialog>
 
 <script>
-const summary_delta_combined_csv = `
-CeilingLogEntrants,TieRate,Delta,DeltaShift
-7,0.1,0.878,0.2635
-7,0.11,0.8955,0.2509
-7,0.12,0.9158,0.2308
-7,0.13,0.9354,0.227
-7,0.14,0.957,0.2204
-7,0.15,0.9752,0.2073
-8,0.1,0.7208,0.2983
-8,0.11,0.7443,0.2752
-8,0.12,0.7717,0.2847
-8,0.13,0.7982,0.2505
-8,0.14,0.8258,0.2451
-8,0.15,0.8524,0.235
-9,0.1,0.5552,0.2534
-9,0.11,0.5865,0.2323
-9,0.12,0.6252,0.2251
-9,0.13,0.6621,0.2214
-9,0.14,0.7001,0.2156
-9,0.15,0.7393,0.208
-10,0.1,0.4055,0.2029
-10,0.11,0.4496,0.1943
-10,0.12,0.4982,0.1903
-10,0.13,0.5444,0.1777
-10,0.14,0.5999,0.1957
-10,0.15,0.6481,0.1635
-11,0.1,0.2803,0.1738
-11,0.11,0.3359,0.1679
-11,0.12,0.3919,0.1538
-11,0.13,0.4516,0.1427
-11,0.14,0.5166,0.1379
-11,0.15,0.5775,0.1326
-12,0.1,0.1682,0.1299
-12,0.11,0.2398,0.1484
-12,0.12,0.3069,0.1367
-12,0.13,0.379,0.1238
-12,0.14,0.4584,0.1213
-12,0.15,0.5368,0.126
+function sliderFill(control) {
+  const share = (control.valueAsNumber - control.min) / (control.max - control.min);
+  control.style.setProperty("--fill", 100 * share + "%");
+}
 
-`;
-const summary_k_csv = `
-CeilingLogEntrants,K
-7,11.3604
-8,11.1438
-9,11.3095
-10,10.9122
-11,10.5616
-12,10.3604
-
-`;
+document.querySelectorAll('input[type="range"]').forEach(sliderFill);
 </script>
-
+<script src="d3.v7.min.js"></script>
+<script src="curve_data.js"></script>
+<script src="probabilities.js"></script>
+<script src="d3_render.2026-12-19.js"></script>
 <script>
-function parseCSV(text) {
-  const lines = text.trim().split("\n");
-  const headers = lines[0].split(",");
-  return lines.slice(1).map(line => {
-    const cols = line.split(",");
-    const obj = {};
-    headers.forEach((h, i) => {
-      const v = cols[i];
-      obj[h] = isNaN(v) ? v : Number(v);
+(() => {
+  const loading = document.querySelector(".container[inert]");
+  if (loading) {
+    const error = document.createElement("div");
+    error.id = "load_error";
+    error.innerHTML = '<p role="alert">The simulator failed to load.</p>' +
+      '<button type="button">Reload</button>';
+    error.querySelector("button").addEventListener("click", () => {
+      location.reload();
     });
-    return obj;
-  });
-}
-
-const summary_delta = parseCSV(summary_delta_combined_csv);
-const summary_k = parseCSV(summary_k_csv);
-
-function lookup(table, filters, returnCol) {
-  const row = table.find(row =>
-    Object.entries(filters).every(([col, val]) => row[col] == val)
-  );
-  if (!row) return undefined;
-  return row[returnCol];
-}
-
-const BASE_DAY1_TIE_RATE = 0.75;
-
-function get_delta(ceilLogEntrants, tieRateFloat, day1TieRatePercent) {
-  const baseDelta = lookup(summary_delta,
-    { CeilingLogEntrants: ceilLogEntrants, TieRate: tieRateFloat },
-    "Delta"
-  );
-
-  const deltaShift = lookup(summary_delta,
-    { CeilingLogEntrants: ceilLogEntrants, TieRate: tieRateFloat },
-    "DeltaShift"
-  );
-
-  return baseDelta + (day1TieRatePercent/100 - BASE_DAY1_TIE_RATE) * deltaShift;
-}
-
-function get_k(ceilLogEntrants) {
-  return lookup(summary_k,
-    { CeilingLogEntrants: ceilLogEntrants },
-    "K"
-  );
-}
-
-function yhat(x, k, delta) {
-  return 1 / (1 + Math.exp(-k * (x - delta)));
-}
-
-function computeCurve(entrants, tieRatePercent, day1TieRatePercent) {
-  const tieRateFloat = tieRatePercent / 100;
-  const logEntrants = Math.log2(entrants);
-  const ceilLog = Math.ceil(logEntrants);
-  const delta = get_delta(ceilLog, tieRateFloat, day1TieRatePercent);
-  const k = get_k(ceilLog);
-
-  const minEnt = Math.pow(2, ceilLog - 1) + 1;
-  const maxEnt = Math.pow(2, ceilLog);
-
-  const xs = [];
-  const ys = [];
-
-  for (let ent = minEnt; ent <= maxEnt; ent++) {
-    const x = Math.log2(ent) - ceilLog + 1;
-    xs.push(ent);
-    ys.push(yhat(x, k, delta));
+    loading.replaceWith(document.getElementById("chart_title"), error);
+    return;
   }
 
-  const mantissa = logEntrants - ceilLog + 1;
-  const actualY = yhat(mantissa, k, delta);
+  let active;
 
-  return { xs, ys, actualX: entrants, actualY };
-}
-
-const aboutBtn = document.getElementById("about_button");
-const aboutOverlay = document.getElementById("about_overlay");
-const aboutClose = document.getElementById("about_close");
-const aboutModal = document.getElementById("about_modal");
-
-aboutBtn.addEventListener("click", () => {
-  aboutOverlay.style.display = "flex";
-});
-
-aboutClose.addEventListener("click", () => {
-  aboutOverlay.style.display = "none";
-});
-
-aboutOverlay.addEventListener("click", (ev) => {
-  if (!aboutModal.contains(ev.target)) {
-    aboutOverlay.style.display = "none";
+  function hide() {
+    if (active) active.hidden = true;
+    active = null;
   }
-});
 
-function entrantsToRounds(ent) {
-  return Math.ceil(Math.log2(ent)) + 2;
-}
+  for (const icon of document.querySelectorAll(".tip-icon")) {
+    const control = icon.closest("label").control;
+    const picker = icon.closest(".tip-owner");
+    const tip = document.getElementById(control.getAttribute("aria-describedby"));
 
-function roundsToEntrants(rounds, mantissa) {
-  const ceilLog = rounds - 2;
-  return Math.round(Math.pow(2, ceilLog - 1 + mantissa));
-}
-
-function getMantissa(ent) {
-  const logEnt  = Math.log2(ent);
-  const ceilLog = Math.ceil(logEnt);
-  return logEnt - ceilLog + 1;
-}
-
-function getEntrantBoundsForRounds(rounds) {
-  const ceilLog = rounds - 2;
-  const min = Math.pow(2, ceilLog - 1) + 1;
-  const max = Math.pow(2, ceilLog);
-  return { min, max };
-}
-
-function commit(fn, el) {
-  fn();
-  el.blur();
-  if (window.render) window.render();
-}
-
-function onCommit(id, fn) {
-  const el = document.getElementById(id);
-
-  el.addEventListener("keydown", e => {
-    if (e.key === "Enter") {
-      fn();
-      el.blur();
-      if (window.render) window.render();
+    function show() {
+      hide();
+      active = tip;
+      tip.hidden = false;
+      tip.classList.toggle("below", picker.getBoundingClientRect().top < tip.offsetHeight + 6);
     }
-  });
 
-  el.addEventListener("change", () => {
-    fn();
-    if (window.render) window.render();
-  });
-
-  el.addEventListener("blur", () => {
-    fn();
-    if (window.render) window.render();
-  });
-}
-
-function updateSliderBounds(rounds) {
-  const slider = document.getElementById("entrants_slider");
-  const { min, max } = getEntrantBoundsForRounds(rounds);
-  slider.min = min;
-  slider.max = max;
-}
-
-function syncFromEntrantsText() {
-  const entInput   = document.getElementById("entrants");
-  const roundsDisp  = document.getElementById("rounds_display");
-  const roundsSlider = document.getElementById("rounds");
-  const slider     = document.getElementById("entrants_slider");
-
-  let ent = +entInput.value;
-
-  if (ent < 65) ent = 65;
-  if (ent > 4096) ent = 4096;
-
-  entInput.value = ent;
-
-  const rounds = entrantsToRounds(ent);
-
-  roundsDisp.textContent = rounds;
-  roundsSlider.value = rounds;
-
-  updateSliderBounds(rounds);
-
-  const { min, max } = getEntrantBoundsForRounds(rounds);
-  const entClamped = Math.max(min, Math.min(max, ent));
-
-  entInput.value = entClamped;
-  slider.value   = entClamped;
-}
-
-function syncFromRoundsMantissa() {
-  const entInput   = document.getElementById("entrants");
-  const roundsDisp = document.getElementById("rounds_display");
-  const slider     = document.getElementById("entrants_slider");
-
-  const rounds = +roundsDisp.textContent;
-  const ent    = +entInput.value;
-
-  const mantissa = getMantissa(ent);
-  const newEnt   = roundsToEntrants(rounds, mantissa);
-
-  updateSliderBounds(rounds);
-
-  const { min, max } = getEntrantBoundsForRounds(rounds);
-  const entClamped = Math.max(min, Math.min(max, newEnt));
-
-  entInput.value = entClamped;
-  slider.value   = entClamped;
-}
-
-window.updateFromEntrants = function() {
-  syncFromEntrantsText();
-  if (window.render) window.render();
-};
-
-function linkEntrantsSlider() {
-  const entInput   = document.getElementById("entrants");
-  const slider     = document.getElementById("entrants_slider");
-
-  slider.addEventListener("input", () => {
-    const ent = +slider.value;
-    entInput.value = ent;
-    if (window.render) window.render();
-  });
-
-  onCommit("entrants", () => {
-    syncFromEntrantsText();
-  });
-}
-
-(function enableCaretHoldCommit() {
-  const el = document.getElementById("entrants");
-  let caretInterval = null;
-  let lastValue = el.value;
-
-  function startCaretPolling() {
-    if (caretInterval) return;
-    caretInterval = setInterval(() => {
-      if (el.value !== lastValue) {
-        lastValue = el.value;
-        syncFromEntrantsText();
-        if (window.render) window.render();
-      }
-    }, 25);
+    icon.addEventListener("pointerenter", e => {
+      if (e.pointerType !== "touch") show();
+    });
+    icon.addEventListener("pointerleave", e => {
+      if (e.pointerType !== "touch" && active === tip) hide();
+    });
+    icon.addEventListener("click", e => {
+      e.preventDefault();
+      show();
+    });
+    control.addEventListener("blur", () => {
+      if (active === tip) hide();
+    });
   }
 
-  function stopCaretPolling() {
-    clearInterval(caretInterval);
-    caretInterval = null;
-  }
+  document.addEventListener("pointerdown", e => {
+    if (active && !e.target.closest(".tip-icon")) hide();
+  });
 
-  el.addEventListener("mousedown", startCaretPolling);
-  el.addEventListener("mouseup", stopCaretPolling);
-  el.addEventListener("mouseleave", stopCaretPolling);
-})();
-
-document.getElementById("rounds").addEventListener("input", () => {
-  const rounds = +document.getElementById("rounds").value;
-  document.getElementById("rounds_display").textContent = rounds;
-  syncFromRoundsMantissa();
-  if (window.render) window.render();
-});
-
-document.getElementById("tie_rate").addEventListener("input", () => {
-  const v = +document.getElementById("tie_rate").value;
-  document.getElementById("tie_rate_display").textContent = v;
-  if (window.render) window.render();
-});
-
-document.getElementById("day1_tie_rate").addEventListener("input", () => {
-  const v = +document.getElementById("day1_tie_rate").value;
-  document.getElementById("day1_tie_rate_display").textContent = v;
-  if (window.render) window.render();
-});
-
-(function initCoupling() {
-  const entInput   = document.getElementById("entrants");
-  const roundsDisp = document.getElementById("rounds_display");
-  const roundsSlider = document.getElementById("rounds");
-  const slider     = document.getElementById("entrants_slider");
-
-  const initialEnt    = +entInput.value;
-  const initialRounds = entrantsToRounds(initialEnt);
-
-  roundsDisp.textContent = initialRounds;
-  roundsSlider.value = initialRounds;
-
-  updateSliderBounds(initialRounds);
-
-  const { min, max } = getEntrantBoundsForRounds(initialRounds);
-  const entClamped = Math.max(min, Math.min(max, initialEnt));
-
-  entInput.value = entClamped;
-  slider.value   = entClamped;
-
-  linkEntrantsSlider();
-
-  if (window.render) window.render();
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") hide();
+  });
 })();
 </script>
-
-<script src="d3_render.js"></script>
 
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "efcbe259fcbd46f897eb0ff3363675ac"}'></script><!-- End Cloudflare Web Analytics -->
 
